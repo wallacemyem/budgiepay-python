@@ -31,6 +31,17 @@ class WebhookTest(unittest.TestCase):
         with self.assertRaises(WebhookSignatureError):
             verify_webhook(BODY, None, "whsec_test")
 
+    def test_rotation(self):
+        self.assertEqual(verify_webhook(BODY, SIG, ["whsec_new", "whsec_test"], now=1700000100)["id"], "evt_1")
+        for secrets in (["whsec_a", "whsec_b"], []):
+            with self.assertRaises(WebhookSignatureError):
+                verify_webhook(BODY, SIG, secrets, now=1700000100)
+        v1 = SIG.split("v1=")[1]
+        two = "t=1700000000,v1=" + "0" * 64 + ",v1=" + v1
+        self.assertEqual(verify_webhook(BODY, two, "whsec_test", now=1700000100)["id"], "evt_1")
+        with self.assertRaises(WebhookSignatureError):
+            verify_webhook(BODY, "t=1700000000,v1=" + "0" * 64, "whsec_test", now=1700000100)
+
 
 class ClientTest(unittest.TestCase):
     def test_requests(self):

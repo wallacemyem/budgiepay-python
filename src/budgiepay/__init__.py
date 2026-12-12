@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from decimal import Decimal, InvalidOperation
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence, Union
 
 __all__ = [
     "BudgiePay",
@@ -30,7 +30,7 @@ __all__ = [
     "is_final",
     "verify_webhook",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 DEFAULT_API_BASE = "https://api.budgiepay.online"
 DEFAULT_APP_BASE = "https://budgiepay.online"
@@ -82,23 +82,37 @@ def is_final(payment: dict) -> bool:
     return payment.get("status") in ("paid", "overpaid")
 
 
-def verify_webhook(raw_body: bytes | str, signature_header: Optional[str], secret: str,
+def verify_webhook(raw_body: Union[bytes, str], signature_header: Optional[str],
+                   secret: Union[str, Sequence[str]],
                    tolerance_seconds: int = 300, now: Optional[int] = None) -> dict:
     """Verify a webhook and return the decoded event.
 
     Pass the raw request body exactly as received and the Budgie-Signature header.
+    ``secret`` may be a list: while rotating, pass ``[new_secret, old_secret]``
+    and remove the old one afterwards. Every ``v1`` signature in the header is
+    checked, and one match is enough.
     """
     if not signature_header:
         raise WebhookSignatureError("Missing Budgie-Signature header")
-    parts = dict(p.strip().split("=", 1) for p in signature_header.split(",") if "=" in p)
-    t, v1 = parts.get("t", ""), parts.get("v1", "")
-    if not t.isdigit() or not v1:
+    secrets = [s for s in ([secret] if isinstance(secret, str) else list(secret)) if s]
+    if not secrets:
+        raise WebhookSignatureError("No webhook secret configured")
+    t, signatures = "", []
+    for part in signature_header.split(","):
+        if "=" not in part:
+            continue
+        key, value = (x.strip() for x in part.split("=", 1))
+        if key == "t":
+            t = value
+        elif key == "v1" and value:
+            signatures.append(value.lower())
+    if not t.isdigit() or not signatures:
         raise WebhookSignatureError("Malformed Budgie-Signature header")
     if abs((now if now is not None else int(time.time())) - int(t)) > tolerance_seconds:
         raise WebhookSignatureError("Webhook timestamp outside the tolerance")
     body = raw_body.encode() if isinstance(raw_body, str) else raw_body
-    expected = hmac.new(secret.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, v1.lower()):
+    expected = [hmac.new(k.encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest() for k in secrets]
+    if not any(hmac.compare_digest(e, v) for e in expected for v in signatures):
         raise WebhookSignatureError("Webhook signature does not match")
     return json.loads(body)
 

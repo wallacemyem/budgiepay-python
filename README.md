@@ -5,9 +5,9 @@ Official Python client for [BudgiePay](https://budgiepay.online): request exact 
 ## Install
 
 ```bash
-pip install https://github.com/wallacemyem/budgiepay-python/releases/download/v0.1.0/budgiepay-0.1.0-py3-none-any.whl
+pip install https://github.com/wallacemyem/budgiepay-python/releases/download/v0.2.0/budgiepay-0.2.0-py3-none-any.whl
 # or
-pip install "git+https://github.com/wallacemyem/budgiepay-python@v0.1.0"
+pip install "git+https://github.com/wallacemyem/budgiepay-python@v0.2.0"
 ```
 
 ## Take a payment
@@ -57,6 +57,14 @@ In Django use `request.body` and `request.headers["Budgie-Signature"]`; in FastA
 ## Methods
 
 `list_assets`, `find_asset`, `create_payment`, `create_payment_for_amount`, `get_payment`, `list_payments`, `cancel_payment`, `checkout_url`, `create_payment_link`, `list_payment_links`, `payment_link_url`, `list_balances`, `list_withdrawals`, `get_withdrawal`, `send_test_webhook`. Helpers: `to_base_units`, `from_base_units`, `is_final`, `verify_webhook`.
+
+**Rotating the webhook secret:** pass both secrets while the old one may still sign deliveries, `verify_webhook(body, header, [new_secret, old_secret])`, then remove the old one.
+
+**Handling webhooks safely:**
+- Treat a webhook as a sign that the payment changed: fetch it with `client.get_payment(id)` and act on its current state. Retries mean an older event can arrive after a newer one.
+- Only move an order forward. A paid order never goes back to unpaid because a late event says so.
+- Record the event `id` with a unique constraint *before* side effects, and treat a conflict as already handled.
+- Answer 200 quickly and do slow work (emails, fulfilment) in a queue, so a slow handler does not time out and get the event delivered again.
 
 Errors raise `BudgiePayError` with `.status`, `.code` and the message.
 
