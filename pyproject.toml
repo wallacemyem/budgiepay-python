@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "budgiepay"
-version = "0.2.0"
+version = "0.3.0"
 description = "Official Python client for BudgiePay: USDT and USDC payment requests, payment links, balances and signed webhooks."
 readme = "README.md"
 license = { text = "MIT" }

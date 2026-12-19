@@ -68,6 +68,13 @@ class ClientTest(unittest.TestCase):
             b.get_payment("nope")
         self.assertEqual((e.exception.status, e.exception.code), (404, "not_found"))
         self.assertFalse(is_final({"status": "confirming"}))
+        self.assertTrue(b.is_demo)
+        self.assertFalse(BudgiePay("bk_live_x").is_demo)
+        b.simulate_payment("p1", "paid")
+        method, url, _, body = calls[-1]
+        self.assertEqual(method, "POST")
+        self.assertTrue(url.endswith("/api/v1/payment-intents/p1/simulate"))
+        self.assertEqual(json.loads(body), {"outcome": "paid"})
 
 
 if __name__ == "__main__":

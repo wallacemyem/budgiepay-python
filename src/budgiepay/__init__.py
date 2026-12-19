@@ -30,7 +30,7 @@ __all__ = [
     "is_final",
     "verify_webhook",
 ]
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 DEFAULT_API_BASE = "https://api.budgiepay.online"
 DEFAULT_APP_BASE = "https://budgiepay.online"
@@ -195,6 +195,18 @@ class BudgiePay:
 
     def cancel_payment(self, payment_id: str) -> dict:
         return self._request("POST", f"/api/v1/payment-intents/{urllib.parse.quote(payment_id)}/cancel")
+
+    def simulate_payment(self, payment_id: str, outcome: str) -> dict:
+        """Demo keys only: finish an open demo payment as "paid", "overpaid"
+        (10% more) or "expired". Webhooks are sent as for a real payment.
+        A live key gets a 409."""
+        return self._request("POST", f"/api/v1/payment-intents/{urllib.parse.quote(payment_id)}/simulate",
+                             {"outcome": outcome})
+
+    @property
+    def is_demo(self) -> bool:
+        """Whether this client uses a demo key (bk_test_): payments move no real money."""
+        return self.api_key.startswith("bk_test_")
 
     def checkout_url(self, payment: dict) -> str:
         return f"{self.app_base}/pay/{payment['checkout_token']}"
