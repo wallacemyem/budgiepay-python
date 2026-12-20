@@ -5,9 +5,9 @@ Official Python client for [BudgiePay](https://budgiepay.online): request exact 
 ## Install
 
 ```bash
-pip install https://github.com/wallacemyem/budgiepay-python/releases/download/v0.3.0/budgiepay-0.3.0-py3-none-any.whl
+pip install https://github.com/wallacemyem/budgiepay-python/releases/download/v0.3.1/budgiepay-0.3.1-py3-none-any.whl
 # or
-pip install "git+https://github.com/wallacemyem/budgiepay-python@v0.3.0"
+pip install "git+https://github.com/wallacemyem/budgiepay-python@v0.3.1"
 ```
 
 ## Take a payment
@@ -61,7 +61,7 @@ def budgiepay_webhook():
         return "", 400
     if event["type"].startswith("payment.") and is_final(event["data"]):
         mark_order_paid(event["data"]["reference"])
-    return "", 200
+    return {"received": True}, 200  # BudgiePay counts a delivery only with a JSON reply
 ```
 
 In Django use `request.body` and `request.headers["Budgie-Signature"]`; in FastAPI `await request.body()`. Always pass the raw bytes. Deliveries are at least once: de-duplicate on `event["id"]`.

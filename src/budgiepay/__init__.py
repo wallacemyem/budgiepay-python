@@ -30,7 +30,7 @@ __all__ = [
     "is_final",
     "verify_webhook",
 ]
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 DEFAULT_API_BASE = "https://api.budgiepay.online"
 DEFAULT_APP_BASE = "https://budgiepay.online"

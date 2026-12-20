@@ -18,4 +18,4 @@ def budgiepay_webhook():
     # Delivery is at least once: de-duplicate on event["id"] before acting.
     if event["type"].startswith("payment.") and is_final(event["data"]):
         print(f"Order {event['data']['reference']} is paid")
-    return "", 200
+    return {"received": True}, 200  # BudgiePay counts a delivery only with a JSON reply
